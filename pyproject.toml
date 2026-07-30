@@ -1,0 +1,12 @@
+[project]
+name = "dgae-crawler"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "requests>=2.34.2",
+    "ruff>=0.16.0",
+    "urllib3>=2.7.0",
+]
