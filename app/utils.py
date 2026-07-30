@@ -41,8 +41,6 @@ def normalize_url(url: str) -> str:
 
     parsed_url = urlparse(cleaned_url)
 
-    normalized_url = parsed_url._replace(
-        path=parsed_url.path.rstrip("/")
-    )
+    normalized_url = parsed_url._replace(path=parsed_url.path.rstrip("/"))
 
     return normalized_url.geturl()

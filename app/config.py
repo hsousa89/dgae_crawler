@@ -25,23 +25,12 @@ BASE_URL: str = "https://www.dgae.medu.pt"
 
 #: Landing pages for each recruitment category.
 LANDING_PAGES: dict[str, str] = {
-    "concurso-interno":
-        "/informacao-consolidada/concurso-interno",
-
-    "concurso-externo":
-        "/informacao-consolidada/concurso-externo",
-
-    "concurso-externo-extraordinario":
-        "/informacao-consolidada/concurso-externo-extraordinario",
-
-    "contratacao-inicial":
-        "/informacao-consolidada/contratacao-inicial",
-
-    "mobilidade-interna":
-        "/informacao-consolidada/mobilidade-interna",
-
-    "reserva-de-recrutamento":
-        "/informacao-consolidada/reserva-de-recrutamento",
+    "concurso-interno": "/informacao-consolidada/concurso-interno",
+    "concurso-externo": "/informacao-consolidada/concurso-externo",
+    "concurso-externo-extraordinario": "/informacao-consolidada/concurso-externo-extraordinario",
+    "contratacao-inicial": "/informacao-consolidada/contratacao-inicial",
+    "mobilidade-interna": "/informacao-consolidada/mobilidade-interna",
+    "reserva-de-recrutamento": "/informacao-consolidada/reserva-de-recrutamento",
 }
 
 
@@ -100,6 +89,4 @@ RETRY_STATUS_CODES: tuple[int, ...] = (
 )
 
 #: HTTP methods eligible for retries.
-RETRY_ALLOWED_METHODS: tuple[str, ...] = (
-    "GET",
-)
+RETRY_ALLOWED_METHODS: tuple[str, ...] = ("GET",)

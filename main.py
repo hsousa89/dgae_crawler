@@ -23,23 +23,12 @@ from urllib3.util.retry import Retry
 BASE = "https://www.dgae.medu.pt"
 
 LANDING_PAGES = {
-    "concurso-interno":
-        "/informacao-consolidada/concurso-interno",
-
-    "concurso-externo":
-        "/informacao-consolidada/concurso-externo",
-
-    "concurso-externo-extraordinario":
-        "/informacao-consolidada/concurso-externo-extraordinario",
-
-    "contratacao-inicial":
-        "/informacao-consolidada/contratacao-inicial",
-
-    "mobilidade-interna":
-        "/informacao-consolidada/mobilidade-interna",
-
-    "reserva-de-recrutamento":
-        "/informacao-consolidada/reserva-de-recrutamento",
+    "concurso-interno": "/informacao-consolidada/concurso-interno",
+    "concurso-externo": "/informacao-consolidada/concurso-externo",
+    "concurso-externo-extraordinario": "/informacao-consolidada/concurso-externo-extraordinario",
+    "contratacao-inicial": "/informacao-consolidada/contratacao-inicial",
+    "mobilidade-interna": "/informacao-consolidada/mobilidade-interna",
+    "reserva-de-recrutamento": "/informacao-consolidada/reserva-de-recrutamento",
 }
 
 
@@ -71,10 +60,7 @@ logging.basicConfig(
 
 session = requests.Session()
 
-session.headers.update({
-    "User-Agent":
-        "Mozilla/5.0 (DGAE archival crawler)"
-})
+session.headers.update({"User-Agent": "Mozilla/5.0 (DGAE archival crawler)"})
 
 
 retry = Retry(
@@ -93,25 +79,17 @@ retry = Retry(
 )
 
 
-adapter = HTTPAdapter(
-    max_retries=retry
-)
+adapter = HTTPAdapter(max_retries=retry)
 
 
-session.mount(
-    "https://",
-    adapter
-)
+session.mount("https://", adapter)
 
 
 def request(url):
 
-    time.sleep(
-        random.uniform(*REQUEST_DELAY)
-    )
+    time.sleep(random.uniform(*REQUEST_DELAY))
 
     try:
-
         r = session.get(
             url,
             timeout=TIMEOUT,
@@ -123,12 +101,9 @@ def request(url):
 
         return r.url, r.text
 
-
     except requests.exceptions.SSLError:
-
         # Old archive links
         if "dgae.mec.pt" in url:
-
             r = session.get(
                 url,
                 timeout=TIMEOUT,
@@ -142,50 +117,31 @@ def request(url):
 
         raise
 
-
-
     except Exception as e:
+        logging.error("FAILED %s : %s", url, e)
 
-        logging.error(
-            "FAILED %s : %s",
-            url,
-            e
-        )
-
-        save_failure(
-            url,
-            str(e)
-        )
+        save_failure(url, str(e))
 
         return None, None
-
 
 
 # ------------------------------------------------------------
 # Persistence
 # ------------------------------------------------------------
 
+
 def load_done():
 
     if not DONE_FILE.exists():
         return set()
 
-    return {
-        x.strip()
-        for x in DONE_FILE.read_text().splitlines()
-        if x.strip()
-    }
+    return {x.strip() for x in DONE_FILE.read_text().splitlines() if x.strip()}
 
 
 def mark_done(url):
 
-    with DONE_FILE.open(
-        "a",
-        encoding="utf-8"
-    ) as f:
-
+    with DONE_FILE.open("a", encoding="utf-8") as f:
         f.write(url + "\n")
-
 
 
 def load_existing_pdf_urls():
@@ -193,67 +149,41 @@ def load_existing_pdf_urls():
     if not CSV_FILE.exists():
         return set()
 
-    with CSV_FILE.open(
-        encoding="utf-8"
-    ) as f:
-
-        return {
-            row["resolved_pdf_url"]
-            for row in csv.DictReader(f)
-        }
-
+    with CSV_FILE.open(encoding="utf-8") as f:
+        return {row["resolved_pdf_url"] for row in csv.DictReader(f)}
 
 
 def save_failure(url, error):
 
     exists = FAILED_FILE.exists()
 
-    with FAILED_FILE.open(
-        "a",
-        newline="",
-        encoding="utf-8"
-    ) as f:
-
+    with FAILED_FILE.open("a", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
 
         if not exists:
-            writer.writerow(
-                [
-                    "url",
-                    "error"
-                ]
-            )
+            writer.writerow(["url", "error"])
 
-        writer.writerow(
-            [
-                url,
-                error
-            ]
-        )
-
+        writer.writerow([url, error])
 
 
 # ------------------------------------------------------------
 # URL helpers
 # ------------------------------------------------------------
 
+
 def normalize_url(url):
 
-    url, _ = urldefrag(
-        url.strip()
-    )
+    url, _ = urldefrag(url.strip())
 
     parsed = urlparse(url)
 
-    return parsed._replace(
-        path=parsed.path.rstrip("/")
-    ).geturl()
-
+    return parsed._replace(path=parsed.path.rstrip("/")).geturl()
 
 
 # ------------------------------------------------------------
 # HTML extraction
 # ------------------------------------------------------------
+
 
 def links(url):
 
@@ -262,47 +192,18 @@ def links(url):
     if not html:
         return []
 
-
-    soup = BeautifulSoup(
-        html,
-        "html.parser"
-    )
-
+    soup = BeautifulSoup(html, "html.parser")
 
     result = []
 
+    for a in soup.find_all("a", href=True):
+        text = " ".join(a.get_text(" ", strip=True).split())
 
-    for a in soup.find_all(
-        "a",
-        href=True
-    ):
+        href = normalize_url(urljoin(final, a["href"]))
 
-        text = " ".join(
-            a.get_text(
-                " ",
-                strip=True
-            ).split()
-        )
-
-
-        href = normalize_url(
-            urljoin(
-                final,
-                a["href"]
-            )
-        )
-
-
-        result.append(
-            (
-                text,
-                href
-            )
-        )
-
+        result.append((text, href))
 
     return result
-
 
 
 def pdf_links(url):
@@ -310,97 +211,50 @@ def pdf_links(url):
     result = []
 
     for text, href in links(url):
-
         if ".pdf" in href.lower():
-
-            result.append(
-                (
-                    text,
-                    href
-                )
-            )
+            result.append((text, href))
 
     return result
-
 
 
 # ------------------------------------------------------------
 # Discovery
 # ------------------------------------------------------------
 
+
 def find_year_pages(url):
 
     found = set()
 
     for text, href in links(url):
-
-        if (
-            "/informacao-consolidada/"
-            in href
-            and href != url
-        ):
-
-            found.add(
-                (
-                    text,
-                    href
-                )
-            )
+        if "/informacao-consolidada/" in href and href != url:
+            found.add((text, href))
 
     return found
 
 
-
-def find_list_pages(
-    category,
-    url
-):
+def find_list_pages(category, url):
 
     found = set()
 
-
     for text, href in links(url):
-
         low = text.lower()
 
-
         if category == "reserva-de-recrutamento":
-
-            if (
-                "reserva de recrutamento"
-                in low
-            ):
-
-                found.add(
-                    (
-                        text,
-                        href
-                    )
-                )
-
+            if "reserva de recrutamento" in low:
+                found.add((text, href))
 
         else:
-
-            if (
-                "lista definitiva"
-                in low
-            ):
-
-                found.add(
-                    (
-                        text,
-                        href
-                    )
-                )
-
+            if "lista definitiva" in low:
+                found.add((text, href))
 
     return found
-
 
 
 # ------------------------------------------------------------
 # Main crawl
 # ------------------------------------------------------------
+
 
 def crawl():
 
@@ -408,17 +262,9 @@ def crawl():
 
     seen_pdf = load_existing_pdf_urls()
 
-
     new_csv = not CSV_FILE.exists()
 
-
-    with CSV_FILE.open(
-        "a",
-        newline="",
-        encoding="utf-8"
-    ) as f:
-
-
+    with CSV_FILE.open("a", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(
             f,
             fieldnames=[
@@ -430,179 +276,92 @@ def crawl():
                 "pdf_text",
                 "pdf_url",
                 "resolved_pdf_url",
-            ]
+            ],
         )
 
-
         if new_csv:
-
             writer.writeheader()
 
-
-
         for category, path in LANDING_PAGES.items():
+            landing = urljoin(BASE, path)
 
-            landing = urljoin(
-                BASE,
-                path
-            )
-
-
-            print(
-                "\nCATEGORY:",
-                category
-            )
-
+            print("\nCATEGORY:", category)
 
             for year_text, year_url in find_year_pages(landing):
+                print(" YEAR:", year_text)
 
-
-                print(
-                    " YEAR:",
-                    year_text
-                )
-
-
-                for section_text, section_url in find_list_pages(
-                    category,
-                    year_url
-                ):
-
-
+                for section_text, section_url in find_list_pages(category, year_url):
                     if section_url in processed:
-
-                        print(
-                            "  SKIP:",
-                            section_text
-                        )
+                        print("  SKIP:", section_text)
 
                         continue
 
+                    print("  SECTION:", section_text)
 
-
-                    print(
-                        "  SECTION:",
-                        section_text
-                    )
-
-
-                    resolved, _ = request(
-                        section_url
-                    )
-
+                    resolved, _ = request(section_url)
 
                     if not resolved:
                         continue
 
+                    for pdf_text, pdf_url in pdf_links(section_url):
+                        pdf_url = normalize_url(pdf_url)
 
-
-                    for pdf_text, pdf_url in pdf_links(
-                        section_url
-                    ):
-
-
-                        pdf_url = normalize_url(
-                            pdf_url
-                        )
-
-
-                        final_pdf, _ = request(
-                            pdf_url
-                        )
-
+                        final_pdf, _ = request(pdf_url)
 
                         if not final_pdf:
                             continue
 
-
-                        final_pdf = normalize_url(
-                            final_pdf
-                        )
-
+                        final_pdf = normalize_url(final_pdf)
 
                         if final_pdf in seen_pdf:
-
                             continue
 
-
-
-                        writer.writerow({
-
-                            "category":
-                                category,
-
-                            "school_year":
-                                year_text,
-
-                            "section":
-                                section_text,
-
-                            "source_page":
-                                section_url,
-
-                            "resolved_page":
-                                resolved,
-
-                            "pdf_text":
-                                pdf_text,
-
-                            "pdf_url":
-                                pdf_url,
-
-                            "resolved_pdf_url":
-                                final_pdf,
-
-                        })
-
+                        writer.writerow(
+                            {
+                                "category": category,
+                                "school_year": year_text,
+                                "section": section_text,
+                                "source_page": section_url,
+                                "resolved_page": resolved,
+                                "pdf_text": pdf_text,
+                                "pdf_url": pdf_url,
+                                "resolved_pdf_url": final_pdf,
+                            }
+                        )
 
                         f.flush()
 
+                        seen_pdf.add(final_pdf)
 
-                        seen_pdf.add(
-                            final_pdf
-                        )
+                    mark_done(section_url)
 
-
-                    mark_done(
-                        section_url
-                    )
-
-                    processed.add(
-                        section_url
-                    )
-
+                    processed.add(section_url)
 
 
 # ------------------------------------------------------------
 # Entry point
 # ------------------------------------------------------------
 
+
 def main():
 
     parser = argparse.ArgumentParser()
 
     parser.add_argument(
-        "--fresh",
-        action="store_true",
-        help="ignore previous checkpoints"
+        "--fresh", action="store_true", help="ignore previous checkpoints"
     )
 
     args = parser.parse_args()
 
-
     if args.fresh:
-
         if DONE_FILE.exists():
             DONE_FILE.unlink()
 
         if CSV_FILE.exists():
             CSV_FILE.unlink()
 
-
     crawl()
 
 
-
 if __name__ == "__main__":
-
     main()
